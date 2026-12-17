@@ -1,0 +1,7 @@
+{
+  "vm_name": "Ubuntu-VM",
+  "cpu": 2,
+  "memory": 2048,
+  "disk": 20,
+  "iso": ""
+}

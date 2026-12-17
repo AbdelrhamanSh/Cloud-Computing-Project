@@ -1,0 +1,6 @@
+# Sample YAML VM Configuration for Cloud Management System
+vm_name: "Dev-Test-VM"
+cpu: 2
+memory: 1024
+disk: 15
+iso: ""
