@@ -8,7 +8,7 @@ Course: Cloud Computing and Networking
 
 | # | Feature | Module |
 |---|---|---|
-| 1 | Create Virtual Machine (prompts or JSON file) | `modules/vm_manager.py` |
+| 1 | Create Virtual Machine (prompts or a JSON/YAML file) | `modules/vm_manager.py` |
 | 2 | Create Dockerfile | `modules/dockerfile_manager.py` |
 | 3 | Build Docker Image | `modules/image_builder.py` |
 | 4 | List Docker Images | `modules/container_manager.py` |
@@ -30,7 +30,7 @@ Run it from the project folder. Type a number from 1 to 9, or 0 to exit.
 
 ## For teammates
 
-Do not call `subprocess` directly. Import what you need from `utils/system_helper.py`:
+`utils/system_helper.py` has shared functions that you can import instead of writing your own:
 
 | Function | Use |
 |---|---|
