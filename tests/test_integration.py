@@ -112,6 +112,23 @@ class TestPerson3DockerfileAndBuilder(unittest.TestCase):
         self.assertEqual(cmd[:4], ["docker", "build", "-t", "myteam/demo:latest"])
         self.assertIn("Docker Image built successfully!", buf.getvalue())
 
+    def test_build_image_selects_discovered_dockerfile_by_number(self) -> None:
+        inputs = iter(["1", "test-1", "v1"])
+        buf = io.StringIO()
+        with (
+            patch("builtins.input", side_effect=lambda *a: next(inputs)),
+            patch.object(image_builder, "require_docker", return_value=True),
+            patch.object(image_builder, "find_tool", return_value="docker"),
+            patch.object(image_builder.subprocess, "run") as mocked_run,
+            patch("sys.stdout", buf),
+        ):
+            image_builder.build_image_flow()
+
+        out = buf.getvalue()
+        self.assertIn("Available Dockerfiles:", out)
+        self.assertIn("Docker Image built successfully!", out)
+        self.assertEqual(mocked_run.call_args.args[0][:4], ["docker", "build", "-t", "test-1:v1"])
+
 
 class TestPerson4ContainerManager(unittest.TestCase):
     """Tests for Features 4, 5, and 6 (`container_manager.py`)."""
