@@ -1,13 +1,18 @@
 
 import subprocess
 
+from utils.system_helper import find_tool, require_docker
+
 
 def run_docker(*args):
+    docker_bin = find_tool("docker") or "docker"
     try:
         result = subprocess.run(
-            ["docker", *args],
+            [docker_bin, *args],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=True,
             timeout=60
         )
@@ -27,7 +32,7 @@ def run_docker(*args):
 
 # Feature 4: List Docker Images
 def list_images_flow():
-    if run_docker("info") is None:
+    if not require_docker():
         return
 
     output = run_docker("images")
@@ -44,7 +49,7 @@ def list_images_flow():
 
 # Feature 5: List Running Containers
 def list_running_containers_flow():
-    if run_docker("info") is None:
+    if not require_docker():
         return
 
     output = run_docker(
@@ -65,7 +70,7 @@ def list_running_containers_flow():
 
 # Feature 6: Stop Container
 def stop_container_flow():
-    if run_docker("info") is None:
+    if not require_docker():
         return
 
     output = run_docker(
@@ -83,7 +88,9 @@ def stop_container_flow():
         return
 
     containers = [
-        line.split("\t") for line in output.splitlines()
+        (line.split("\t") + ["", "", "", ""])[:4]
+        for line in output.splitlines()
+        if line.strip()
     ]
 
     print("\n--- Running Containers ---")
@@ -122,7 +129,7 @@ def stop_container_flow():
 
     confirm = input(f"Stop '{name}'? (y/n): ").strip().lower()
 
-    if confirm != "y":
+    if confirm not in ("y", "yes"):
         print("Operation cancelled.")
         return
 

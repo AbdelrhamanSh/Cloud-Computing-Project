@@ -62,7 +62,10 @@ def search_dockerhub_flow() -> None:
 
 def pull_image_flow() -> None:
     name = input("Docker Hub repository (e.g. alpine): ").strip()
-    tag = input("Tag [latest]: ").strip() or "latest"
+    raw_tag = input("Tag [latest]: ").strip()
+    if ":" in name and not raw_tag and name.rfind(":") > name.rfind("/"):
+        name, raw_tag = name.rsplit(":", 1)
+    tag = raw_tag or "latest"
     component = r"[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*"
     if (not re.fullmatch(rf"{component}(?:/{component})?", name)
             or len(name) > 255

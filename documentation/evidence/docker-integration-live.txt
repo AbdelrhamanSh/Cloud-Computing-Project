@@ -1,0 +1,48 @@
+# Live Integration Session Evidence (Options 2, 3, 4, 5, 6, 7)
+# Host: Windows 11 (AMD64) | Python 3.14.5 | QEMU 11.1.0 | Docker Desktop (Linux Engine)
+
+===== Create Dockerfile (Option 2) =====
+Enter target directory (or Dockerfile path): <temp_dir>
+Enter Dockerfile content. Type END to finish:
+FROM alpine:latest
+CMD ["sleep", "120"]
+end
+
+Dockerfile created successfully!
+Location: <temp_dir>\Dockerfile
+
+===== Build Docker Image (Option 3) =====
+Enter Dockerfile or project directory path: <temp_dir>
+Enter image name: cms-team-verify
+Enter image tag [latest]: v1
+
+Building Docker Image: cms-team-verify:v1
+Docker Image built successfully!
+Image Name: cms-team-verify:v1
+
+===== List Local Docker Images (Option 4 — TC-06) =====
+--- Local Docker Images ---
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+alpine:latest        deacde40308b       13.1MB         3.97MB   U
+busybox:latest       850f8d5ddea5        6.8MB         2.23MB
+cms-team-verify:v1   00c831391721         13MB         3.88MB
+
+===== List Running Containers (Option 5 — TC-07) =====
+--- Running Containers ---
+CONTAINER ID   NAMES           IMAGE                STATUS
+cbe039edbe51   cms-ta-verify   cms-team-verify:v1   Up Less than a second
+
+===== Stop a Container (Option 6 — TC-08) =====
+--- Running Containers ---
+1. cms-ta-verify | cbe039edbe51 | cms-team-verify:v1 | Up Less than a second
+0. Cancel
+Enter container number, ID or name: cms-ta-verify
+Stop 'cms-ta-verify'? (y/n): y
+Container 'cms-ta-verify' stopped successfully.
+
+--- Post-Stop Verification (Option 5) ---
+No running containers.
+
+===== Combined Automated Test Suite =====
+$ python -W error -m unittest discover -s tests -v
+Ran 37 tests in 2.119s — OK (14 test_vm + 14 test_docker + 9 test_integration)

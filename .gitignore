@@ -4,9 +4,12 @@ __pycache__/
 .venv/
 venv/
 
-# VM disks and ISO files are too large for Git
+# VM disks, runtime logs, and large unbundled ISO files
+vms/
 *.qcow2
+*.qemu.log
 *.iso
+!isos/alpine.iso
 
 # Editors and Windows
 .vscode/

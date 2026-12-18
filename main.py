@@ -74,15 +74,17 @@ def run_feature(choice):
 
 def main():
     # Docker output can contain symbols that some Windows code pages cannot show
-    sys.stdout.reconfigure(errors="replace")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
 
     check_tools()
     while True:
         show_menu()
         choice = input("Choose an option (0-9): ").strip()
-        if choice == "0":
+        if choice and choice.strip("0") == "":
             print("Goodbye!")
             return
+        choice = choice.lstrip("0")
         if choice not in MENU:
             print_error("Invalid option. Please type a number from 0 to 9.")
             continue

@@ -1,70 +1,74 @@
 # Cloud Management System
 
-A menu program in Python that manages virtual machines (QEMU) and containers and images (Docker), so the user does not have to type the raw commands.
+A unified Python CLI application for managing **Virtual Machines (QEMU)** and **Images & Containers (Docker & DockerHub)** through an interactive menu—without memorizing raw terminal commands.
 
-Course: Cloud Computing and Networking
+**Course:** Cloud Computing and Networking  
+**Stack:** Python 3.10+ *(100% Standard Library — 0 external `pip` packages)* • QEMU • Docker • DockerHub  
+
+---
 
 ## Features
 
-| # | Feature | Module |
+| Option | Feature | Module |
 |---|---|---|
-| 1 | Create Virtual Machine (prompts or JSON file) | `modules/vm_manager.py` |
-| 2 | Create Dockerfile | `modules/dockerfile_manager.py` |
-| 3 | Build Docker Image | `modules/image_builder.py` |
-| 4 | List Docker Images | `modules/container_manager.py` |
-| 5 | List Running Containers | `modules/container_manager.py` |
-| 6 | Stop a Container | `modules/container_manager.py` |
-| 7 | Search Local Image | `modules/dockerhub_manager.py` |
-| 8 | Search DockerHub | `modules/dockerhub_manager.py` |
-| 9 | Pull / Download Image | `modules/dockerhub_manager.py` |
+| **`1`** | **Create Virtual Machine** *(Interactive prompts, JSON/YAML config file, list & boot existing VMs)* | `modules/vm_manager.py` |
+| **`2`** | **Create Dockerfile** *(Validated file generation with overwrite protection)* | `modules/dockerfile_manager.py` |
+| **`3`** | **Build Docker Image** *(Supports project folder or direct `Dockerfile` path)* | `modules/image_builder.py` |
+| **`4`** | **List Docker Images** | `modules/container_manager.py` |
+| **`5`** | **List Running Containers** | `modules/container_manager.py` |
+| **`6`** | **Stop a Container** *(Select by list number, Container ID, or Name)* | `modules/container_manager.py` |
+| **`7`** | **Search Local Image** *(Case-insensitive repository/tag matching)* | `modules/dockerhub_manager.py` |
+| **`8`** | **Search DockerHub** *(Online registry search with star counts)* | `modules/dockerhub_manager.py` |
+| **`9`** | **Pull / Download Image** *(Validated pull from DockerHub)* | `modules/dockerhub_manager.py` |
 
-## Run
+---
 
-You need Windows 10 or 11, Python 3.10+, Docker Desktop and QEMU. Installation steps are in `documentation/person1_manual_sections.md`.
+## Quick Start
 
-```
+### Prerequisites
+- **Python 3.10+**
+- **Docker Desktop** (Windows/macOS) or **Docker Engine** (Linux) — *must be running for Options 3–9*
+- **QEMU** (`qemu-img` and `qemu-system-x86_64`) — *required for Option 1*
+
+Full setup steps for Windows and Linux are in **[`documentation/User_Manual.md`](documentation/User_Manual.md)**.
+
+### Run the Application
+```bash
 python main.py
 ```
 
-Run it from the project folder. Type a number from 1 to 9, or 0 to exit.
-
-## For teammates
-
-Do not call `subprocess` directly. Import what you need from `utils/system_helper.py`:
-
-| Function | Use |
-|---|---|
-| `require_docker()` / `require_qemu()` | First line of your feature. Prints the problem and returns `False` if the tool is not ready |
-| `run_command(["docker", "ps"])` | Returns `.success`, `.output` and `.error` |
-| `run_command([...], live=True)` | Shows output while it runs (`docker build`, `docker pull`) |
-| `start_in_background([...])` | Starts QEMU without blocking the menu |
-| `get_text()`, `get_positive_int()`, `get_existing_file()`, `confirm()` | Ask the user until the answer is valid |
-| `is_positive_int()`, `file_exists()`, `is_valid_image_name()`, `is_valid_tag()` | Check a value, for example from the JSON file |
-| `print_table(headers, rows)` | Print a table |
-| `print_success()`, `print_error()`, `print_warning()` | Print messages in one style |
-
-Example:
-
-```python
-from utils.system_helper import print_error, print_table, require_docker, run_command
-
-
-def show_volumes_flow() -> None:
-    if not require_docker():
-        return
-    result = run_command(["docker", "volume", "ls", "--format", "{{.Driver}}\t{{.Name}}"])
-    if not result.success:
-        print_error(result.error)
-        return
-    rows = [line.split("\t") for line in result.output.splitlines()]
-    print_table(["DRIVER", "NAME"], rows)
+### Run Automated Tests (37 Unit, Integration & Live QEMU Tests)
+```bash
+python -m unittest discover -s tests -v
 ```
 
-Create your file in `modules/` with the exact function names from the project guide. The menu finds it by itself, so you do not need to edit `main.py`.
+---
 
-## Git workflow
+## Project Structure
 
-1. `git checkout -b feature/person2-qemu` (use your own number and feature)
-2. Commit only the files you own.
-3. `git push -u origin feature/person2-qemu`
-4. Open a Pull Request into `main`. Person 1 reviews and merges it.
+```text
+Cloud-Computing-Project/
+├── main.py                              # Main menu router & startup tool health checks
+├── utils/
+│   └── system_helper.py                 # Shared command runner, validators, path & table helpers
+├── modules/
+│   ├── vm_manager.py                    # Feature 1: QEMU Virtual Machine management
+│   ├── dockerfile_manager.py            # Feature 2: Dockerfile creation
+│   ├── image_builder.py                 # Feature 3: Docker image builder
+│   ├── container_manager.py             # Features 4-6: Local images & running containers
+│   └── dockerhub_manager.py             # Features 7-9: Local search, DockerHub search & pull
+├── config/                              # Sample JSON & YAML VM configuration files
+├── isos/
+│   └── alpine.iso                       # Bundled lightweight Alpine Linux x86_64 ISO (68 MB)
+├── examples/
+│   └── sample_app/                      # Sample Python app & Dockerfile for testing builds
+├── tests/
+│   ├── test_vm.py                       # QEMU VM unit & live execution tests (14 tests)
+│   ├── test_docker.py                   # DockerHub & local search unit tests (14 tests)
+│   └── test_integration.py              # Cross-module CLI & Docker integration tests (9 tests)
+└── documentation/
+    ├── User_Manual.md                   # Deliverable 2: Complete User Manual
+    ├── Project_Testing_Report.md        # Deliverable 3: Project & Testing Report
+    ├── evidence/                        # Verified CLI & unit test execution logs
+    └── screenshots/                     # Verified live QEMU Alpine Linux boot screenshot
+```

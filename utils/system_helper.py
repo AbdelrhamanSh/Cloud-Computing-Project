@@ -12,7 +12,11 @@ from dataclasses import dataclass
 
 # The QEMU installer for Windows does not always add itself to PATH,
 # so we also look in its default folders.
-QEMU_FOLDERS = [r"C:\Program Files\qemu", r"C:\msys64\ucrt64\bin"]
+QEMU_FOLDERS = [r"C:\Program Files\qemu", r"C:\Program Files (x86)\qemu", r"C:\msys64\ucrt64\bin"]
+DOCKER_FOLDERS = [
+    r"C:\Program Files\Docker\Docker\resources\bin",
+    os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Programs\DockerDesktop\resources\bin"),
+]
 
 
 # ---------------------------------------------------------------- commands
@@ -30,6 +34,8 @@ def find_tool(name):
     path = shutil.which(name)
     if path is None and name.startswith("qemu"):
         path = shutil.which(name, path=os.pathsep.join(QEMU_FOLDERS))
+    elif path is None and name == "docker":
+        path = shutil.which(name, path=os.pathsep.join(DOCKER_FOLDERS))
     return path
 
 
@@ -154,8 +160,8 @@ def is_valid_tag(tag):
 # ------------------------------------------------------------------- input
 
 def clean_path(text):
-    """Remove the quotes that Windows "Copy as path" adds."""
-    return text.strip().strip('"').strip()
+    """Remove quotes that Windows 'Copy as path' or PowerShell drag-and-drop adds."""
+    return text.strip().strip('"').strip("'").strip()
 
 
 def get_text(prompt, default=None):
