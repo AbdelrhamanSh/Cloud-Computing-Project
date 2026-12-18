@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# VM disks and ISO files are too large for Git
+*.qcow2
+*.iso
+
+# Editors and Windows
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
