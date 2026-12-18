@@ -1,0 +1,7 @@
+{
+  "vm_name": "Alpine-ISO-VM",
+  "cpu": 2,
+  "memory": 1024,
+  "disk": 10,
+  "iso": "isos/alpine.iso"
+}
