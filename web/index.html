@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Management System</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect y='1' width='16' height='6' rx='1' fill='%23243b50'/><rect y='9' width='16' height='6' rx='1' fill='%23243b50'/><circle cx='4' cy='4' r='1.5' fill='%2342d17f'/><circle cx='4' cy='12' r='1.5' fill='%2342d17f'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <div class="side">
+    <div class="brand">Cloud Management System</div>
+    <nav id="nav" aria-label="Pages">
+      <button data-page="overview">Overview</button>
+      <button data-page="vms">Virtual machines</button>
+      <button data-page="dockerfile">Dockerfile</button>
+      <button data-page="build">Build image</button>
+      <button data-page="images">Images</button>
+      <button data-page="containers">Containers</button>
+      <button data-page="hub">Docker Hub</button>
+      <button data-page="history">History</button>
+    </nav>
+    <div class="tools">
+      <div><i class="dot" id="dockerDot"></i><span id="dockerText">Checking Docker</span></div>
+      <div><i class="dot" id="qemuDot"></i><span id="qemuText">Checking QEMU</span></div>
+      <button class="btn" id="refresh">Refresh</button>
+    </div>
+  </div>
+
+  <main>
+    <div id="result" aria-live="polite"></div>
+
+    <section id="overview" hidden>
+      <div class="head"><h1 id="summary">What is running now</h1><p>Select a machine or a container to control it.</p></div>
+      <div class="rack" id="rack"></div>
+      <div class="sheet" style="margin-top:20px"><h2>Start a ready program</h2><div class="apps" id="apps"></div></div>
+    </section>
+
+    <section id="vms" hidden>
+      <div class="head"><h1>Virtual machines</h1><p>QEMU creates a virtual disk, then starts the machine. You see its screen here.</p></div>
+      <div class="sheet">
+        <h2>Create a virtual machine</h2>
+        <form id="vmForm">
+          <label>Fill from a config file <small>Optional. JSON or YAML, from the config folder or a full path.</small>
+            <span class="bar" style="flex-wrap:nowrap"><input id="configPath" list="configList" placeholder="config/vm_config.json"><button type="button" class="btn" id="loadConfig">Load file</button></span></label>
+          <datalist id="configList"></datalist>
+          <div class="row">
+            <label>Name<input name="vm_name" required maxlength="64" value="Alpine-VM"></label>
+            <label>CPU cores<input name="cpu" type="number" min="1" max="64" required value="2"></label>
+            <label>RAM in MB<input name="memory" type="number" min="128" max="262144" required value="1024"></label>
+            <label>Disk in GB<input name="disk" type="number" min="1" max="2048" required value="10"></label>
+          </div>
+          <label>ISO file <small>The system to start from. Leave it empty to start from the disk.</small><input name="iso" list="isoList" placeholder="isos/alpine.iso"></label>
+          <datalist id="isoList"></datalist>
+          <label class="check"><input type="checkbox" name="window"> Also open the QEMU window, to use the mouse</label>
+          <label class="check"><input type="checkbox" name="save"> Save these settings as a JSON file in config</label>
+          <div><button class="btn main">Create and start</button></div>
+        </form>
+      </div>
+      <div class="sheet"><h2>Your virtual machines</h2><div id="vmList"></div></div>
+    </section>
+
+    <section id="vm" hidden>
+      <div class="head"><a href="#vms">All virtual machines</a><h1 id="vmTitle"></h1></div>
+      <div class="vmgrid">
+        <div>
+          <div class="screen" id="screen" tabindex="0" role="application" aria-label="Screen of the virtual machine. Click it, then type."></div>
+          <div id="vmControls" class="bar"></div>
+          <p class="note" id="vmNote" style="margin-top:10px"></p>
+        </div>
+        <div>
+          <div class="sheet"><h2>Details</h2><dl class="facts" id="vmFacts"></dl></div>
+          <div class="sheet"><h2>Snapshots</h2><div id="snapshots"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="dockerfile" hidden>
+      <div class="head"><h1>Dockerfile</h1><p>The recipe Docker follows to build an image.</p></div>
+      <div class="sheet"><form id="dockerfileForm">
+        <div class="row">
+          <label>Folder<input name="folder" required placeholder="examples/my_app"></label>
+          <label>Start from an example<select id="template"><option value="">Keep my text</option><option value="python">Python program</option><option value="nginx">Website with nginx</option><option value="node">Node.js program</option></select></label>
+        </div>
+        <label>Content<textarea name="content" required spellcheck="false"></textarea></label>
+        <div><button class="btn main">Save Dockerfile</button></div>
+      </form></div>
+    </section>
+
+    <section id="build" hidden>
+      <div class="head"><h1>Build image</h1><p>Docker uses every file in the Dockerfile's folder.</p></div>
+      <div class="sheet"><form id="buildForm">
+        <label>Dockerfile<input name="path" list="dockerfileList" required value="examples/sample_app/Dockerfile"></label>
+        <datalist id="dockerfileList"></datalist>
+        <div class="row">
+          <label>Image name<input name="name" required placeholder="my-app"></label>
+          <label>Tag<input name="tag" required value="latest"></label>
+        </div>
+        <div><button class="btn main">Build image</button></div>
+      </form></div>
+    </section>
+
+    <section id="images" hidden>
+      <div class="head"><h1>Images</h1><p>Images saved on this computer. Run one to get a container.</p></div>
+      <div class="sheet"><label style="margin-bottom:20px">Search local images<input id="imageFilter" type="search" placeholder="Name or tag"></label><div id="imageList"></div></div>
+    </section>
+
+    <section id="containers" hidden>
+      <div class="head"><h1>Containers</h1></div>
+      <div class="sheet"><h2>Running</h2><div id="runningList"></div></div>
+      <div class="sheet"><h2>Stopped</h2><div id="stoppedList"></div></div>
+    </section>
+
+    <section id="container" hidden>
+      <div class="head"><a href="#containers">All containers</a><h1 id="boxTitle"></h1><p id="boxInfo"></p><div class="bar" id="boxControls"></div></div>
+      <div id="boxLive">
+        <div class="charts">
+          <div class="sheet"><h2>CPU</h2><div class="now" id="cpuNow"></div><div class="chart" id="cpuChart"></div></div>
+          <div class="sheet"><h2>Memory</h2><div class="now" id="memoryNow"></div><div class="chart" id="memoryChart"></div></div>
+        </div>
+        <div class="sheet"><h2>Console</h2>
+          <div class="console"><pre id="consoleText"></pre>
+            <form id="consoleForm"><code id="consoleFolder"></code><input name="line" aria-label="Command" autocomplete="off" spellcheck="false" placeholder="ls"><button class="btn">Run</button></form></div></div>
+      </div>
+      <div class="sheet"><h2>Logs</h2><pre id="logs"></pre></div>
+    </section>
+
+    <section id="hub" hidden>
+      <div class="head"><h1>Docker Hub</h1><p>Find a public image and download it to this computer.</p></div>
+      <div class="sheet">
+        <form id="searchForm"><label>Search Docker Hub<span class="bar" style="flex-wrap:nowrap"><input name="term" type="search" required placeholder="nginx"><button class="btn main">Search</button></span></label></form>
+      </div>
+      <div class="sheet">
+        <form id="pullForm"><label>Download by name <small>Add a tag after a colon, or get the latest one.</small><span class="bar" style="flex-wrap:nowrap"><input name="image" required placeholder="alpine:latest"><button class="btn main">Download</button></span></label></form>
+      </div>
+      <div class="sheet" id="hubSheet" hidden><h2>Results</h2><div id="hubList"></div></div>
+    </section>
+
+    <section id="history" hidden>
+      <div class="head"><h1>History</h1><p>Every action since the program started, with the real command behind it.</p></div>
+      <div class="sheet" id="historyList"></div>
+    </section>
+  </main>
+</div>
+<dialog id="dialog"><form method="dialog" id="dialogForm"></form></dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
