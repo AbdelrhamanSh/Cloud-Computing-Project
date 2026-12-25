@@ -37,6 +37,15 @@ Full setup steps for Windows and Linux are in **[`documentation/User_Manual.md`]
 python main.py
 ```
 
+### Graphical Interface (Optional)
+```bash
+python gui.py
+```
+
+On Windows you can also double-click `start_gui.bat`. The browser opens by itself. Keep the terminal window open while you work, and press `Ctrl+C` in it to close the program. The page is reachable from this computer only.
+
+It covers the same nine options and adds the live screen and keyboard of a virtual machine, disk snapshots, CPU and memory charts, logs and a console for each container, ready programs that start with one click, and a history of every command.
+
 ### Run Automated Tests (37 Unit, Integration & Live QEMU Tests)
 ```bash
 python -m unittest discover -s tests -v
@@ -49,6 +58,8 @@ python -m unittest discover -s tests -v
 ```text
 Cloud-Computing-Project/
 ├── main.py                              # Main menu router & startup tool health checks
+├── gui.py                               # Optional graphical interface (local web server)
+├── web/                                 # Page of the graphical interface
 ├── utils/
 │   └── system_helper.py                 # Shared command runner, validators, path & table helpers
 ├── modules/
@@ -56,7 +67,8 @@ Cloud-Computing-Project/
 │   ├── dockerfile_manager.py            # Feature 2: Dockerfile creation
 │   ├── image_builder.py                 # Feature 3: Docker image builder
 │   ├── container_manager.py             # Features 4-6: Local images & running containers
-│   └── dockerhub_manager.py             # Features 7-9: Local search, DockerHub search & pull
+│   ├── dockerhub_manager.py             # Features 7-9: Local search, DockerHub search & pull
+│   └── vm_control.py                    # Controls a running VM for the graphical interface (QMP)
 ├── config/                              # Sample JSON & YAML VM configuration files
 ├── isos/
 │   └── alpine.iso                       # Bundled lightweight Alpine Linux x86_64 ISO (68 MB)
