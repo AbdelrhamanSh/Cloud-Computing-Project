@@ -18,6 +18,7 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
+import gui
 import main as app_main
 from modules import container_manager, dockerfile_manager, dockerhub_manager, image_builder
 from utils import system_helper
@@ -59,6 +60,24 @@ class TestPerson1CoreAndHelpers(unittest.TestCase):
         self.assertIn("Invalid option", out)
         self.assertIn("Something went wrong: boom", out)
         self.assertIn("Goodbye!", out)
+
+    def test_main_menu_launches_gui_via_option_10_and_cli_flag(self) -> None:
+        buf = io.StringIO()
+        inputs = iter(["10", "", "0", "0"])
+        with (
+            patch("sys.stdout", buf),
+            patch("builtins.input", side_effect=lambda *a: next(inputs)),
+            patch.object(app_main, "check_tools"),
+            patch.object(gui, "launch_gui_flow") as mocked_bg_gui,
+            patch.object(gui, "main") as mocked_standalone_gui,
+        ):
+            app_main.main([])
+            app_main.main(["--with-gui"])
+            app_main.main(["--gui"])
+
+        self.assertEqual(mocked_bg_gui.call_count, 2)
+        self.assertEqual(mocked_standalone_gui.call_count, 1)
+        self.assertIn("Launch Graphical Interface (Web GUI)", buf.getvalue())
 
 
 class TestPerson3DockerfileAndBuilder(unittest.TestCase):

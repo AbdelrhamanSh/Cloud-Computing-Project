@@ -20,6 +20,7 @@ MENU = {
     "7": ("Search Local Image", "modules.dockerhub_manager", "search_local_image_flow"),
     "8": ("Search DockerHub", "modules.dockerhub_manager", "search_dockerhub_flow"),
     "9": ("Pull / Download Image", "modules.dockerhub_manager", "pull_image_flow"),
+    "10": ("Launch Graphical Interface (Web GUI)", "gui", "launch_gui_flow"),
 }
 
 
@@ -72,24 +73,42 @@ def run_feature(choice):
         print_error(f"Something went wrong: {error}")
 
 
-def main():
+def _stop_background_gui_if_running():
+    gui_mod = sys.modules.get("gui")
+    shutdown = getattr(gui_mod, "shutdown_background_gui", None)
+    if callable(shutdown):
+        shutdown(interactive=True)
+
+
+def main(argv=None):
     # Docker output can contain symbols that some Windows code pages cannot show
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
 
+    args = sys.argv[1:] if argv is None else list(argv)
+    if "--gui" in args or "-g" in args:
+        importlib.import_module("gui").main()
+        return
+
     check_tools()
-    while True:
-        show_menu()
-        choice = input("Choose an option (0-9): ").strip()
-        if choice and choice.strip("0") == "":
-            print("Goodbye!")
-            return
-        choice = choice.lstrip("0")
-        if choice not in MENU:
-            print_error("Invalid option. Please type a number from 0 to 9.")
-            continue
-        run_feature(choice)
-        input("\nPress Enter to return to the menu...")
+    if "--with-gui" in args or "--together" in args:
+        run_feature("10")
+
+    try:
+        while True:
+            show_menu()
+            choice = input("Choose an option (0-10): ").strip()
+            if choice and choice.strip("0") == "":
+                print("Goodbye!")
+                return
+            choice = choice.lstrip("0")
+            if choice not in MENU:
+                print_error("Invalid option. Please type a number from 0 to 10.")
+                continue
+            run_feature(choice)
+            input("\nPress Enter to return to the menu...")
+    finally:
+        _stop_background_gui_if_running()
 
 
 if __name__ == "__main__":

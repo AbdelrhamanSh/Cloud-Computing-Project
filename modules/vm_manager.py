@@ -307,12 +307,14 @@ def validate_vm_specs(
         raw_iso = str(iso).strip().strip('"').strip("'")
         iso_path = Path(raw_iso).expanduser()
         if not iso_path.is_absolute():
-            # Check relative to CWD first, then relative to base_dir (if provided)
+            # Check relative to CWD first, then base_dir, then PROJECT_ROOT
             cwd_candidate = Path.cwd() / iso_path
             if cwd_candidate.exists():
                 iso_path = cwd_candidate
             elif base_dir is not None and (base_dir / iso_path).exists():
                 iso_path = base_dir / iso_path
+            elif (PROJECT_ROOT / iso_path).exists():
+                iso_path = PROJECT_ROOT / iso_path
             elif base_dir is not None:
                 iso_path = base_dir / iso_path
             else:
@@ -729,7 +731,7 @@ def _check_existing_disk_choice(disk_path: Path) -> bool:
 
 def create_vm_interactive_flow(vms_dir: Path = DEFAULT_VMS_DIR) -> None:
     """Feature 1 (Mode 1): Interactive step-by-step VM creation and launch."""
-    _print_header("CREATE VIRTUAL MACHINE — INTERACTIVE MODE (QEMU)")
+    _print_header("INTERACTIVE VM SETUP — ENTER SPECS MANUALLY (QEMU)")
     print("  (Tip: Type 'q' at any prompt to cancel and return to the menu.)\n")
 
     try:
@@ -825,7 +827,7 @@ def create_vm_from_config_flow(
     config_dir: Path = DEFAULT_CONFIG_DIR,
 ) -> None:
     """Feature 1 (Mode 2): Create and launch a VM from a JSON/YAML configuration file."""
-    _print_header("CREATE VIRTUAL MACHINE — CONFIGURATION FILE MODE")
+    _print_header("LOAD & LAUNCH VM FROM CONFIG FILE (JSON / YAML)")
 
     try:
         find_qemu_binary("qemu-img")
@@ -990,8 +992,8 @@ def create_vm_flow() -> None:
     """
     while True:
         _print_header("VIRTUAL MACHINE MANAGEMENT (QEMU)")
-        print("  [1] Create & Launch VM (Interactive User Input)")
-        print("  [2] Create & Launch VM (From JSON/YAML Config File)")
+        print("  [1] Interactive VM Setup (Enter Specs Manually)")
+        print("  [2] Load VM from Config File (JSON / YAML)")
         print("  [3] List Created VMs & Virtual Disks")
         print("  [4] Boot an Existing Virtual Machine")
         print("  [5] Generate Sample JSON Config Template")

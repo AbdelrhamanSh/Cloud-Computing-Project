@@ -20,6 +20,7 @@ A unified Python CLI application for managing **Virtual Machines (QEMU)** and **
 | **`7`** | **Search Local Image** *(Case-insensitive repository/tag matching)* | `modules/dockerhub_manager.py` |
 | **`8`** | **Search DockerHub** *(Online registry search with star counts)* | `modules/dockerhub_manager.py` |
 | **`9`** | **Pull / Download Image** *(Validated pull from DockerHub)* | `modules/dockerhub_manager.py` |
+| **`10`** | **Launch Graphical Interface (Web GUI)** *(Local browser dashboard for QEMU VMs & Docker)* | `gui.py` |
 
 ---
 
@@ -40,13 +41,17 @@ python main.py
 ### Graphical Interface (Optional)
 ```bash
 python gui.py
+# or run CLI menu + Web GUI together at the same time (also available via Option 10):
+python main.py --with-gui
+# or Web GUI standalone via main.py:
+python main.py --gui
 ```
 
 On Windows you can also double-click `start_gui.bat`. The browser opens by itself. Keep the terminal window open while you work, and press `Ctrl+C` in it to close the program. The page is reachable from this computer only.
 
 It covers the same nine options and adds the live screen and keyboard of a virtual machine, disk snapshots, CPU and memory charts, logs and a console for each container, ready programs that start with one click, and a history of every command.
 
-### Run Automated Tests (37 Unit, Integration & Live QEMU Tests)
+### Run Automated Tests (52 Unit, Integration, GUI & Live QEMU Tests)
 ```bash
 python -m unittest discover -s tests -v
 ```
@@ -75,9 +80,10 @@ Cloud-Computing-Project/
 ├── examples/
 │   └── sample_app/                      # Sample Python app & Dockerfile for testing builds
 ├── tests/
-│   ├── test_vm.py                       # QEMU VM unit & live execution tests (14 tests)
-│   ├── test_docker.py                   # DockerHub & local search unit tests (14 tests)
-│   └── test_integration.py              # Cross-module CLI & Docker integration tests (9 tests)
+│   ├── test_vm.py                       # QEMU VM unit & live execution tests
+│   ├── test_docker.py                   # DockerHub & local search unit tests
+│   ├── test_gui.py                      # Web GUI routes, validation & live QMP tests
+│   └── test_integration.py              # Cross-module CLI, GUI & Docker integration tests
 └── documentation/
     ├── User_Manual.md                   # Deliverable 2: Complete User Manual
     ├── Project_Testing_Report.md        # Deliverable 3: Project & Testing Report

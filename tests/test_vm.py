@@ -278,6 +278,19 @@ class TestLiveQEMUExecution(unittest.TestCase):
             self.assertIn("Loaded Config -> Name: Ubuntu-VM", output)
             self.assertIn("VIRTUAL MACHINE CREATED & LAUNCHED", output)
 
+    def test_vm_menu_options_1_and_2_are_clearly_distinguishable(self) -> None:
+        buf = io.StringIO()
+        with patch("builtins.input", return_value="0"), patch("sys.stdout", buf):
+            create_vm_flow()
+
+        menu_text = buf.getvalue()
+        self.assertIn("[1] Interactive VM Setup (Enter Specs Manually)", menu_text)
+        self.assertIn("[2] Load VM from Config File (JSON / YAML)", menu_text)
+        lines = [ln.strip() for ln in menu_text.splitlines() if ln.strip().startswith(("[1]", "[2]"))]
+        self.assertEqual(len(lines), 2)
+        # Ensure Option 1 and Option 2 do not share the same leading action label
+        self.assertNotEqual(lines[0].split("(")[0].strip(), lines[1].split("(")[0].strip())
+
 
 
 if __name__ == "__main__":

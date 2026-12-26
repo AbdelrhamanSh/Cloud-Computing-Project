@@ -20,11 +20,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
-from modules import vm_control
+from modules import dockerfile_manager, image_builder, vm_control
 from modules import vm_manager as vm
-from utils.system_helper import (confirm, find_tool, is_docker_installed, is_docker_running,
-                                 is_qemu_installed, is_valid_image_name, is_valid_tag,
-                                 run_command)
+from utils.system_helper import (clean_path, confirm, find_tool, is_docker_installed,
+                                 is_docker_running, is_qemu_installed, is_valid_image_name,
+                                 is_valid_tag, run_command)
 
 ROOT = Path(__file__).resolve().parent
 PAGE_FILES = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
@@ -64,7 +64,7 @@ def docker_rows(*args):
 
 
 def text(data, key):
-    return str(data.get(key) or "").strip().strip('"').strip()
+    return clean_path(str(data.get(key) or ""))
 
 
 def image_reference(value):
@@ -112,8 +112,9 @@ class Job:
         threading.Thread(target=self.read_output, daemon=True).start()
 
     def read_output(self):
-        for line in self.process.stdout:
-            self.lines.append(line.rstrip())
+        with self.process.stdout:
+            for line in self.process.stdout:
+                self.lines.append(line.rstrip())
         if self.process.wait() == 0:
             self.message, self.state = self.success_message, "done"
         else:
@@ -190,7 +191,11 @@ def show_vm(data):
 
 
 def load_vm_config(data):
-    config = vm.load_vm_config_file(text(data, "path"), require_existing_iso=False)
+    raw_path = text(data, "path")
+    candidate = Path(raw_path).expanduser()
+    if not candidate.is_absolute() and not candidate.exists() and (ROOT / candidate).exists():
+        candidate = ROOT / candidate
+    config = vm.load_vm_config_file(candidate, require_existing_iso=False)
     values = config.to_dict()
     if config.iso and Path(config.iso).is_relative_to(ROOT):
         values["iso"] = Path(config.iso).relative_to(ROOT).as_posix()      # shorter to read
@@ -278,13 +283,15 @@ def snapshot_action(option, done):
 # ------------------------------------------------- 2 and 3. Dockerfile, build
 
 def list_dockerfiles(data):
-    return {"files": [path.relative_to(ROOT).as_posix() for path in sorted(ROOT.rglob("Dockerfile"))]}
+    return {"files": [path.relative_to(ROOT).as_posix()
+                      for path in image_builder._discover_dockerfiles(ROOT)]}
 
 
 def dockerfile_path(value):
     """Accept the folder (examples/app) or the file itself (examples/app/Dockerfile)."""
-    path = Path(value).expanduser()
-    return path if path.name == "Dockerfile" and not path.is_dir() else path / "Dockerfile"
+    path = dockerfile_manager._resolve_dockerfile_path(str(value))
+    raw = Path(clean_path(str(value))).expanduser()
+    return raw / "Dockerfile" if raw.is_dir() else Path(str(path)).expanduser()
 
 
 def save_dockerfile(data):
@@ -294,6 +301,13 @@ def save_dockerfile(data):
         raise UserError("Choose the folder that will hold the Dockerfile.")
     if not content.strip():
         raise UserError("The Dockerfile is empty. Write at least a FROM line.")
+    has_from = any(
+        ln.strip().upper().startswith("FROM ")
+        for ln in content.splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    )
+    if not has_from:
+        raise UserError("Invalid Dockerfile: must include a 'FROM <image>' instruction.")
     path = dockerfile_path(folder)
     if path.exists() and not data.get("overwrite"):
         return {"question": "file_exists", "name": path.as_posix()}
@@ -304,6 +318,8 @@ def save_dockerfile(data):
 
 def build_image(data):
     path = Path(text(data, "path")).expanduser()
+    if not path.is_absolute() and not path.exists() and (ROOT / path).exists():
+        path = ROOT / path
     if path.is_dir():
         path = dockerfile_path(path)
     if not path.is_file():
@@ -622,6 +638,51 @@ def start_server():
     raise SystemExit("Could not find a free port. Close other copies of the program and try again.")
 
 
+_bg_server = None
+_bg_lock = threading.Lock()
+
+
+def _cleanup_running_vms():
+    still_open = [name for name in running_vms if is_running(name)]
+    if still_open:
+        print(f"\nStill running: {', '.join(still_open)}")
+        if confirm("Power them off?"):
+            for name in still_open:
+                running_vms[name].power_off()
+
+
+def launch_gui_flow():
+    """Start (or re-open) the Web GUI in the background alongside the CLI menu."""
+    global _bg_server
+    os.chdir(ROOT)
+    with _bg_lock:
+        if _bg_server is None:
+            _bg_server = start_server()
+            threading.Thread(target=_bg_server.serve_forever, daemon=True).start()
+        address = f"http://127.0.0.1:{_bg_server.server_address[1]}"
+    print(f"[OK] Cloud Management System Web GUI is open at {address}")
+    print("It keeps running in the background while you use the CLI menu.")
+    if os.environ.get("CMS_NO_BROWSER") != "1":
+        webbrowser.open(address)
+    return address
+
+
+def shutdown_background_gui(interactive=True):
+    """Stop the background Web GUI server (if started from main.py) on CLI exit."""
+    global _bg_server
+    with _bg_lock:
+        server = _bg_server
+        _bg_server = None
+    if server is None:
+        return
+    try:
+        if interactive:
+            _cleanup_running_vms()
+        server.shutdown()
+    finally:
+        server.server_close()
+
+
 def main():
     os.chdir(ROOT)                  # paths like isos/alpine.iso start from the project folder
     server = start_server()
@@ -633,13 +694,10 @@ def main():
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        still_open = [name for name in running_vms if is_running(name)]
-        if still_open:
-            print(f"\nStill running: {', '.join(still_open)}")
-            if confirm("Power them off?"):
-                for name in still_open:
-                    running_vms[name].power_off()
+        _cleanup_running_vms()
         print("\nGoodbye!")
+    finally:
+        server.server_close()
 
 
 if __name__ == "__main__":

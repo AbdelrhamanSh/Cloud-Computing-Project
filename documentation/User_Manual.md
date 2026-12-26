@@ -99,8 +99,9 @@ qemu-system-x86_64 --version
    ```bash
    python main.py
    ```
+   *(To open the browser-based Graphical Interface directly, run `python gui.py`, `python main.py --gui`, double-click `start_gui.bat` on Windows, or choose Option `10` from the Main Menu.)*
 4. At startup, the application checks Docker and QEMU availability (`[OK] Docker is running.`, `[OK] QEMU is installed.`). If a tool is offline, a clear warning is printed and the menu still opens safely.
-5. Type an option number (`1–9`) and press **Enter**. After an operation finishes, press **Enter** to return to the Main Menu.
+5. Type an option number (`1–10`) and press **Enter**. After an operation finishes, press **Enter** to return to the Main Menu.
 6. Type `0` to exit, or press `Ctrl+C` during any operation to cancel cleanly back to the menu.
 
 ---
@@ -118,6 +119,7 @@ qemu-system-x86_64 --version
 | `7` | Search Local Image |
 | `8` | Search DockerHub |
 | `9` | Pull / Download Image |
+| `10` | Launch Graphical Interface (Web GUI) |
 | `0` | Exit |
 
 ---
@@ -127,14 +129,14 @@ qemu-system-x86_64 --version
 ### Description
 Selecting **Option `1`** opens the **Virtual Machine Management (QEMU)** submenu, supporting both required input modes plus virtual disk management:
 
-- `[1]` Create & Launch VM (Interactive User Input)
-- `[2]` Create & Launch VM (From JSON/YAML Config File)
+- `[1]` Interactive VM Setup (Enter Specs Manually)
+- `[2]` Load VM from Config File (JSON / YAML)
 - `[3]` List Created VMs & Virtual Disks
 - `[4]` Boot an Existing Virtual Machine
 - `[5]` Generate Sample JSON Config Template
 - `[0]` Back / Exit VM Menu
 
-### Mode 1 — Interactive User Input (`[1]`)
+### Mode 1 — Interactive VM Setup (`[1]`)
 Prompts step-by-step for:
 - **VM Name:** Display and disk filename (e.g., `Alpine-Live`, max 64 characters, no path slashes).
 - **CPU Cores:** Integer `1–64` (default `2`).
@@ -143,7 +145,7 @@ Prompts step-by-step for:
 - **Bootable ISO Path:** Path to a `.iso` / `.img` file (e.g., `isos/alpine.iso`), or leave blank to boot an empty virtual disk.
 - Optionally save the configuration to `config/<vm_name>.json` for reuse.
 
-### Mode 2 — Configuration File Input (`[2]`)
+### Mode 2 — Load VM from Config File (`[2]`)
 Automatically lists available configuration files inside `config/` (such as `vm_config.json`, `vm_config_sample.yaml`, and `vm_config_with_iso_example.json`):
 
 ```json

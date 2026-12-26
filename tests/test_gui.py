@@ -12,6 +12,8 @@ from pathlib import Path
 
 import gui
 from modules import vm_control
+from modules import vm_manager as vm
+from utils.system_helper import is_qemu_installed
 
 
 class TestChecks(unittest.TestCase):
@@ -48,6 +50,22 @@ class TestChecks(unittest.TestCase):
             expected = Path(folder) / "app" / "Dockerfile"
             self.assertEqual(gui.dockerfile_path(f"{folder}/app"), expected)
             self.assertEqual(gui.dockerfile_path(f"{folder}/app/Dockerfile"), expected)
+
+    def test_dockerfile_requires_from_instruction_and_cleans_quotes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(gui.UserError):
+                gui.save_dockerfile({"folder": folder, "content": "RUN echo hi"})
+            quoted = f"'{folder}'"
+            res = gui.save_dockerfile({"folder": quoted, "content": "FROM alpine:latest"})
+            self.assertIn("message", res)
+            self.assertTrue((Path(folder) / "Dockerfile").is_file())
+
+    def test_list_dockerfiles_and_load_vm_config(self):
+        files = gui.list_dockerfiles({})["files"]
+        self.assertIn("examples/sample_app/Dockerfile", files)
+        loaded = gui.load_vm_config({"path": "config/vm_config_with_iso_example.json"})["config"]
+        self.assertEqual(loaded["vm_name"], "Alpine-ISO-VM")
+        self.assertEqual(loaded["iso"], "isos/alpine.iso")
 
     def test_screenshot_becomes_png(self):
         picture = vm_control.ppm_to_png(b"P6\n2 1\n255\n" + bytes([255, 0, 0, 0, 0, 255]))
@@ -101,6 +119,31 @@ class TestServer(unittest.TestCase):
         status, answer = self.send("POST", "/api/vms/create", body, **{"Content-Type": "application/json"})
         self.assertEqual(status, 400)
         self.assertIn("CPU Cores must be between", json.loads(answer)["error"])
+
+
+@unittest.skipUnless(is_qemu_installed(), "QEMU binaries not installed on host")
+class TestLiveGuiQMPControl(unittest.TestCase):
+    def test_qmp_start_screenshot_and_clean_power_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            iso = Path(tmp) / "boot.iso"
+            iso.write_bytes(b"\x00" * 65536)
+            cfg = vm.VMConfig(
+                vm_name="GuiQmpTest",
+                cpu=1,
+                memory=256,
+                disk=1,
+                iso=str(iso),
+                disk_path=Path(tmp) / "qmp_test.qcow2",
+            )
+            running = vm_control.start_vm(cfg, window=False)
+            try:
+                self.assertTrue(running.is_alive())
+                self.assertFalse(running.is_paused())
+                png = running.screenshot()
+                self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
+            finally:
+                running.power_off()
+            self.assertFalse(running.is_alive())
 
 
 if __name__ == "__main__":

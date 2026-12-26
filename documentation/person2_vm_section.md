@@ -30,8 +30,8 @@ Before creating Virtual Machines, ensure **QEMU** (`qemu-img` and `qemu-system-x
   ```
 
 You will see the **Virtual Machine Management (QEMU)** menu:
-* `[1]` Create & Launch VM (Interactive User Input)
-* `[2]` Create & Launch VM (From JSON/YAML Config File)
+* `[1]` Interactive VM Setup (Enter Specs Manually)
+* `[2]` Load VM from Config File (JSON / YAML)
 * `[3]` List Created VMs & Virtual Disks
 * `[4]` Boot an Existing Virtual Machine
 * `[5]` Generate Sample JSON Config Template

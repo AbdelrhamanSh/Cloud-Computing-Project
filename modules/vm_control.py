@@ -75,12 +75,19 @@ class RunningVM:
             return ppm_to_png(file.read_bytes())
 
     def power_off(self):
-        self.process.terminate()
         try:
-            self.process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            self.process.kill()
-            self.process.wait(timeout=10)
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait(timeout=10)
+        finally:
+            for handle in (self.reader, self.connection):
+                try:
+                    handle.close()
+                except OSError:
+                    pass
 
 
 def ppm_to_png(data):
